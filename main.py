@@ -6,6 +6,15 @@ Stdlib only. Deterministic: same bytes on every run.
 
 import os
 
+# Entry contract: the forecast must state one point call, one range and one
+# confidence figure, so a truncated or mistyped ENTRY fails loudly instead
+# of silently submitting an incomplete call.
+MIN_ENTRY_LEN = 1
+MAX_ENTRY_LEN = 800
+REQUIRED_CALL = "Christmas Day 2026: $43,000"
+REQUIRED_RANGE = "range $38,000-$50,000"
+REQUIRED_CONFIDENCE = "64% confidence"
+
 ENTRY = (
     "The bounce is the tell. Bitcoin crashed to $40,953 on 5 Dec, its lowest "
     "since January 2024, on the AI-encryption scare, then snapped back 17% to "
@@ -22,13 +31,24 @@ ENTRY = (
 )
 
 
-def main():
-    text = ENTRY
-    encoded = text.encode("utf-8")
-    if not (1 <= len(text) <= 800):
-        raise ValueError("entry must be 1-800 characters, got %d" % len(text))
+def validate_entry(text):
+    """Check the entry against the contract before writing it out."""
+    if not (MIN_ENTRY_LEN <= len(text) <= MAX_ENTRY_LEN):
+        raise ValueError(
+            "entry must be %d-%d characters, got %d"
+            % (MIN_ENTRY_LEN, MAX_ENTRY_LEN, len(text))
+        )
     if not text.strip():
         raise ValueError("entry must not be only whitespace")
+    for required in (REQUIRED_CALL, REQUIRED_RANGE, REQUIRED_CONFIDENCE):
+        if required not in text:
+            raise ValueError("entry is missing required element: %r" % required)
+
+
+def main():
+    text = ENTRY
+    validate_entry(text)
+    encoded = text.encode("utf-8")
     out_path = os.environ.get("ENTRY_OUTPUT", "/output/entry.txt")
     out_dir = os.path.dirname(out_path)
     if out_dir:
